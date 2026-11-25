@@ -26,13 +26,17 @@ class AdminModulesAndAdvancedLandingTest extends TestCase
 
         $this->assertFalse((bool) $business->advanced_mode);
 
-        // 1. Admin renders interactive workspaces for enabled modules
+        // 1. Admin renders interactive workspaces for enabled modules and mobile navigation
         $this->actingAs($owner)
             ->get("/{$business->slug}/admin")
             ->assertOk()
             ->assertSee('Agendar Nueva Cita')
             ->assertSee('Cobro Rápido / POS')
-            ->assertSee('Crear Promoción');
+            ->assertSee('Crear Promoción')
+            ->assertSee('mobile-menu-toggle')
+            ->assertSee('admin-sidebar')
+            ->assertSee('Navegación rápida móvil')
+            ->assertSee('mobile-active-tab-label');
 
         // 2. Owner can use POS, Agenda, and Promociones directly from Admin
         $this->actingAs($owner)

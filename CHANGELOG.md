@@ -1,5 +1,9 @@
 # Changelog — Aisy
 
+## [0.3.3] - 2026-11-25
+### Changed
+- **Compatibilidad Móvil del Panel Admin (`/{slug}/admin`)**: Barra superior fija con botón hamburguesa e indicador de sección activa, menú lateral deslizable (drawer) con acceso completo a todas las pestañas y acciones (incluyendo `Detectar Tiempos Muertos` y `Cerrar sesión`), barra de navegación inferior fija para acceso rápido con una mano, catálogo responsivo en tarjetas para móvil, calendario FullCalendar en vista diaria por defecto en pantallas pequeñas y prevención de zoom automático en inputs móviles.
+
 ## [0.3.2] - 2026-11-18
 ### Changed
 - **Rediseño del Panel Admin (`/{slug}/admin`)**: Nueva interfaz limpia con barra lateral de navegación por pestañas (`Resumen e IA`, `Operación del Giro`, `Cobro y Promos`, `Servicios y Productos`, `WhatsApp, Redes y Maps`, `Módulos y Sitio Web`), memoria de pestaña activa y redimensionado automático de FullCalendar.
