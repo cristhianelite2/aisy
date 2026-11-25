@@ -1,5 +1,9 @@
 # Changelog — Aisy
 
+## [0.3.4] - 2026-11-25
+### Added
+- **Asistente IA Proactivo para Crecimiento (`ProactiveGrowthAdvisorService`)**: El Asistente IA en `/{slug}/admin` y WhatsApp ahora inicia la conversación automáticamente con base en el estado real del negocio (espacios libres en agenda/demanda hoy, falta de promociones activas, WhatsApp desconectado, catálogo corto, Google Maps y alcance en redes), incluye botones de respuesta rápida en 1 toque, seguimiento proactivo tras interactuar, botón `💡 Otra idea` y endpoint `GET /{slug}/admin/assistant/proactive`.
+
 ## [0.3.3] - 2026-11-25
 ### Changed
 - **Compatibilidad Móvil del Panel Admin (`/{slug}/admin`)**: Barra superior fija con botón hamburguesa e indicador de sección activa, menú lateral deslizable (drawer) con acceso completo a todas las pestañas y acciones (incluyendo `Detectar Tiempos Muertos` y `Cerrar sesión`), barra de navegación inferior fija para acceso rápido con una mano, catálogo responsivo en tarjetas para móvil, calendario FullCalendar en vista diaria por defecto en pantallas pequeñas y prevención de zoom automático en inputs móviles.

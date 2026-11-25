@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Business;
+use App\Models\User;
 use App\Services\Ai\AisyAssistantService;
 use App\Services\Ai\DeadTimeRecommendationService;
+use App\Services\Ai\ProactiveGrowthAdvisorService;
 use App\Services\Odoo\OdooBusinessService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -59,5 +61,46 @@ class AisyAssistantAndMemoryTest extends TestCase
         $rec = app(DeadTimeRecommendationService::class)->analyzeAndRecommend($business->fresh(), false);
         $this->assertTrue($rec['recommended']);
         $this->assertNotEmpty($rec['message']);
+    }
+
+    public function test_proactive_growth_assistant_initiates_conversations_and_exposes_brief(): void
+    {
+        $owner = User::factory()->create();
+        $business = Business::factory()->create([
+            'user_id' => $owner->id,
+            'name' => 'Estética Mimosa',
+            'branch' => 'estetica',
+            'owner_name' => 'Sofía',
+            'owner_phone' => '5215511112222',
+        ]);
+        app(OdooBusinessService::class)->provisionCompany($business);
+
+        $initiatives = app(ProactiveGrowthAdvisorService::class)->buildInitiatives($business->fresh());
+        $this->assertNotEmpty($initiatives);
+        $this->assertEquals('fill_agenda', $initiatives[0]['id']);
+        $this->assertNotEmpty($initiatives[0]['actions']);
+
+        // Assistant responds to growth intent with proactive advisor
+        $reply = app(AisyAssistantService::class)->handleOwnerInput($business->fresh(), [
+            'text' => '¿Qué necesita mi negocio para crecer hoy?',
+            'sender_phone' => '5215511112222',
+            'channel' => 'admin_chat',
+        ]);
+        $this->assertEquals('proactive_growth_advisor', $reply['tool_used']);
+        $this->assertNotEmpty($reply['actions']);
+
+        // Admin dashboard renders proactive conversation starter and endpoint returns initiatives
+        $this->actingAs($owner)
+            ->get("/{$business->slug}/admin")
+            ->assertOk()
+            ->assertSee('Proactivo')
+            ->assertSee('data-proactive-card')
+            ->assertSee('Otra idea');
+
+        $this->actingAs($owner)
+            ->getJson("/{$business->slug}/admin/assistant/proactive")
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('initiatives.0.id', 'fill_agenda');
     }
 }

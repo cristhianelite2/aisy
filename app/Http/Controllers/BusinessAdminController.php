@@ -6,6 +6,7 @@ use App\Models\Business;
 use App\Services\Ai\AiMemoryService;
 use App\Services\Ai\AisyAssistantService;
 use App\Services\Ai\DeadTimeRecommendationService;
+use App\Services\Ai\ProactiveGrowthAdvisorService;
 use App\Services\Integrations\GoogleMapsKitService;
 use App\Services\Integrations\SellerCentralClient;
 use App\Services\Integrations\WhatsAppGatewayClient;
@@ -35,7 +36,8 @@ class BusinessAdminController extends Controller
         AiMemoryService $memory,
         WhatsAppGatewayClient $whatsapp,
         SellerCentralClient $sellerCentral,
-        GoogleMapsKitService $gmaps
+        GoogleMapsKitService $gmaps,
+        ProactiveGrowthAdvisorService $advisor
     ): View {
         $business = Business::where('slug', $slug)->firstOrFail();
         $this->authorizeBusiness($request, $business);
@@ -49,6 +51,7 @@ class BusinessAdminController extends Controller
         $scConnectUrl = $sellerCentral->getConnectSocialUrl($business);
         $gmapsKit = $business->gmaps_kit ?: $gmaps->generateKit($business);
         $featureLabels = Business::featureLabels();
+        $proactiveInitiatives = $advisor->buildInitiatives($business, $metrics, $waStatus);
 
         return view('admin.dashboard', compact(
             'business',
@@ -61,7 +64,8 @@ class BusinessAdminController extends Controller
             'waStatus',
             'scConnectUrl',
             'gmapsKit',
-            'featureLabels'
+            'featureLabels',
+            'proactiveInitiatives'
         ));
     }
 
@@ -96,6 +100,17 @@ class BusinessAdminController extends Controller
         ]);
 
         return response()->json($result);
+    }
+
+    public function proactiveBrief(Request $request, string $slug, ProactiveGrowthAdvisorService $advisor): JsonResponse
+    {
+        $business = Business::where('slug', $slug)->firstOrFail();
+        $this->authorizeBusiness($request, $business);
+
+        return response()->json([
+            'ok' => true,
+            'initiatives' => $advisor->buildInitiatives($business),
+        ]);
     }
 
     public function whatsappQr(Request $request, string $slug, WhatsAppGatewayClient $whatsapp): JsonResponse

@@ -233,20 +233,54 @@
             <div class="grid lg:grid-cols-2 gap-5 lg:gap-6">
                 <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 flex flex-col justify-between">
                     <div>
-                        <h2 class="font-bold text-slate-900 mb-3">🤖 Asistente IA (Mismo cerebro que WhatsApp)</h2>
-                        <div id="chat-log" class="h-60 sm:h-64 overflow-y-auto space-y-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs mb-3">
-                            <div class="p-3 rounded-xl bg-white border border-slate-200">
-                                ¡Hola {{ $business->owner_name }}! Pídeme cobrar una venta, agendar una cita, consultar ventas o crear un anuncio para redes.
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <h2 class="font-bold text-slate-900">🤖 Asistente IA (Mismo cerebro que WhatsApp)</h2>
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-700 shrink-0">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Proactivo
+                                </span>
                             </div>
+                            <button type="button" onclick="proposeNextGrowthTopic()"
+                                class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer shrink-0">
+                                💡 Otra idea
+                            </button>
+                        </div>
+                        <div id="chat-log" class="h-64 sm:h-72 overflow-y-auto space-y-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs mb-3">
+                            @php $firstProactive = $proactiveInitiatives[0] ?? null; @endphp
+                            @if($firstProactive)
+                                <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-2 shadow-xs" data-proactive-card="{{ $firstProactive['id'] }}">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold text-white" style="background: var(--bp)">{{ $firstProactive['badge'] }}</span>
+                                        <span class="text-[11px] font-bold text-slate-800">{{ $firstProactive['title'] }}</span>
+                                    </div>
+                                    <p class="text-slate-700 leading-relaxed">{{ $firstProactive['message'] }}</p>
+                                    @if(!empty($firstProactive['actions']))
+                                        <div class="flex flex-wrap gap-1.5 pt-1">
+                                            @foreach($firstProactive['actions'] as $action)
+                                                <button type="button"
+                                                    onclick="runProactiveAction({{ \Illuminate\Support\Js::from($action['type']) }}, {{ \Illuminate\Support\Js::from($action['value']) }})"
+                                                    class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-900 hover:text-white hover:border-slate-900 transition-colors cursor-pointer">
+                                                    {{ $action['label'] }}
+                                                </button>
+                                            @endforeach
+                                        </div>
+                                    @endif
+                                </div>
+                            @else
+                                <div class="p-3 rounded-xl bg-white border border-slate-200">
+                                    ¡Hola {{ $business->owner_name }}! Pídeme cobrar una venta, agendar una cita, consultar ventas o crear un anuncio para redes.
+                                </div>
+                            @endif
                         </div>
                     </div>
                     <div>
                         <form onsubmit="sendAssistant(event)" class="flex gap-2">
-                            <input type="text" id="chat-input" placeholder="Ej. Cóbrale a Ana un corte de 280..."
+                            <input type="text" id="chat-input" placeholder="Responde al asistente o pide una acción..."
                                 class="flex-1 min-w-0 rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-sky-500">
                             <button type="submit" class="px-4 sm:px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold shrink-0 cursor-pointer">Enviar</button>
                         </form>
                         <div class="mt-2.5 flex flex-wrap gap-1.5">
+                            <button type="button" onclick="quickPrompt('¿Qué necesita mi negocio para crecer hoy?')" class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 cursor-pointer">🚀 ¿Cómo crecer hoy?</button>
                             <button type="button" onclick="quickPrompt('¿Cuánto vendí hoy?')" class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 cursor-pointer">📊 Ventas de hoy</button>
                             <button type="button" onclick="quickPrompt('Créame un anuncio de 20% de descuento para redes')" class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 cursor-pointer">🎨 Crear anuncio IA</button>
                         </div>
@@ -1117,15 +1151,100 @@ async function saveLandingConfig(e) {
     statusEl.textContent = '✅ Cambios guardados en tu sitio público.';
 }
 
-function appendChat(who, html) {
+const proactiveInitiatives = @json($proactiveInitiatives ?? []);
+let proactiveCursor = proactiveInitiatives.length > 0 ? 1 : 0;
+let proactiveFollowupTimer = null;
+
+function appendChat(who, content, options = {}) {
     const log = document.getElementById('chat-log');
     const div = document.createElement('div');
     div.className = who === 'user'
-        ? 'p-2.5 rounded-lg bg-slate-900 text-white ml-8'
-        : 'p-2.5 rounded-lg bg-white border border-slate-200 mr-4';
-    div.innerHTML = html;
+        ? 'p-2.5 rounded-xl bg-slate-900 text-white ml-8'
+        : 'p-3 rounded-xl bg-white border border-slate-200 mr-2 space-y-2 shadow-xs';
+
+    if (who === 'user') {
+        div.textContent = content;
+    } else {
+        if (options.badge || options.title) {
+            const header = document.createElement('div');
+            header.className = 'flex items-center gap-1.5 flex-wrap';
+            if (options.badge) {
+                const badge = document.createElement('span');
+                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold text-white';
+                badge.style.background = 'var(--bp)';
+                badge.textContent = options.badge;
+                header.appendChild(badge);
+            }
+            if (options.title) {
+                const title = document.createElement('span');
+                title.className = 'text-[11px] font-bold text-slate-800';
+                title.textContent = options.title;
+                header.appendChild(title);
+            }
+            div.appendChild(header);
+        }
+
+        const body = document.createElement('div');
+        body.className = 'text-slate-700 leading-relaxed whitespace-pre-line';
+        body.textContent = content;
+        div.appendChild(body);
+
+        if (options.mediaUrl) {
+            const mediaWrap = document.createElement('div');
+            mediaWrap.className = 'pt-1';
+            const img = document.createElement('img');
+            img.src = options.mediaUrl;
+            img.alt = 'Anuncio generado';
+            img.className = 'w-36 rounded-lg border border-slate-200';
+            mediaWrap.appendChild(img);
+            div.appendChild(mediaWrap);
+        }
+
+        if (Array.isArray(options.actions) && options.actions.length > 0) {
+            const actionsWrap = document.createElement('div');
+            actionsWrap.className = 'flex flex-wrap gap-1.5 pt-1';
+            options.actions.forEach((act) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-900 hover:text-white hover:border-slate-900 transition-colors cursor-pointer';
+                btn.textContent = act.label;
+                btn.addEventListener('click', () => runProactiveAction(act.type, act.value));
+                actionsWrap.appendChild(btn);
+            });
+            div.appendChild(actionsWrap);
+        }
+    }
+
     log.appendChild(div);
     log.scrollTop = log.scrollHeight;
+}
+
+function runProactiveAction(type, value) {
+    if (type === 'tab') {
+        switchTab(value);
+        if (value === 'canales' && typeof loadAdminQr === 'function') {
+            loadAdminQr();
+        }
+        return;
+    }
+    quickPrompt(value);
+}
+
+function proposeNextGrowthTopic(isFollowUp = false) {
+    if (!proactiveInitiatives.length) return;
+    if (proactiveCursor >= proactiveInitiatives.length) {
+        if (isFollowUp) return;
+        proactiveCursor = 0;
+    }
+    const item = proactiveInitiatives[proactiveCursor];
+    proactiveCursor += 1;
+
+    const prefix = isFollowUp ? '💡 Aprovechando para hacer crecer tu negocio: ' : '';
+    appendChat('ai', prefix + item.message, {
+        badge: item.badge,
+        title: item.title,
+        actions: item.actions || [],
+    });
 }
 
 function quickPrompt(text) {
@@ -1141,17 +1260,28 @@ async function sendAssistant(e) {
     input.value = '';
     appendChat('user', text);
 
+    if (proactiveFollowupTimer) {
+        clearTimeout(proactiveFollowupTimer);
+        proactiveFollowupTimer = null;
+    }
+
     const res = await fetch("{{ route('business.admin.assistant', ['slug' => $business->slug]) }}", {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
         body: JSON.stringify({ text })
     });
     const data = await res.json();
-    let html = data.reply || 'Listo.';
-    if (data.media_url) {
-        html += `<div class="mt-2"><img src="${data.media_url}" class="w-36 rounded-lg border"></div>`;
+    appendChat('ai', data.reply || 'Listo.', {
+        badge: data.badge || null,
+        mediaUrl: data.media_url || null,
+        actions: data.actions || [],
+    });
+
+    if (data.tool_used !== 'proactive_growth_advisor' && proactiveCursor < proactiveInitiatives.length) {
+        proactiveFollowupTimer = setTimeout(() => {
+            proposeNextGrowthTopic(true);
+        }, 1600);
     }
-    appendChat('ai', html);
 }
 
 async function loadAdminQr() {
@@ -1176,7 +1306,11 @@ async function triggerDeadTimes() {
     });
     const data = await res.json();
     switchTab('resumen');
-    appendChat('ai', data.recommended ? `⚡ <b>Tiempo muerto detectado:</b> ${data.message}` : '✅ Demanda saludable hoy.');
+    appendChat(
+        'ai',
+        data.recommended ? `⚡ Tiempo muerto detectado: ${data.message}` : '✅ Demanda saludable hoy.',
+        { badge: data.recommended ? 'Alerta proactiva' : 'Estado' }
+    );
 }
 </script>
 @endpush

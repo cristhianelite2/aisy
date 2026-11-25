@@ -19,6 +19,7 @@ class AisyAssistantService
         private readonly SellerCentralClient $sellerCentral,
         private readonly WhatsAppGatewayClient $whatsapp,
         private readonly GoogleMapsKitService $gmaps,
+        private readonly ProactiveGrowthAdvisorService $advisor,
     ) {}
 
     public function handleOwnerInput(Business $business, array $input): array
@@ -131,18 +132,50 @@ class AisyAssistantService
             return $this->executeSaleOrComandaTool($business, $text, 'sale', $input['channel'] ?? 'whatsapp');
         }
 
-        // 8. Query metrics / sales / summary
+        // 8. Proactive growth / advice / analysis
+        if (preg_match('/\b(crecer|crecimiento|vender más|vender mas|recomiend|suger|idea|estrategia|consejo|análisis|analisis|mejorar|qué hago|que hago|qué necesito|que necesito)\b/u', $lower)) {
+            return $this->executeProactiveGrowthTool($business);
+        }
+
+        // 9. Query metrics / sales / summary
         if (preg_match('/\b(cuánto|cuanto|vendí|vendi|ventas|resumen|estadísticas|estadisticas|hoy|citas|reporte)\b/u', $lower)) {
             return $this->executeMetricsTool($business);
         }
 
-        // Fallback: general AI reply with business context
+        // Fallback: proactive business context reply
+        $initiatives = $this->advisor->buildInitiatives($business);
+        $top = $initiatives[0] ?? null;
+        if ($top) {
+            return [
+                'ok' => true,
+                'tool_used' => 'proactive_growth_advisor',
+                'reply' => $top['message'],
+                'badge' => $top['badge'],
+                'actions' => $top['actions'],
+            ];
+        }
+
         $metrics = $this->odoo->getBusinessMetrics($business);
 
         return [
             'ok' => true,
             'tool_used' => 'assistant_chat',
             'reply' => "Hola {$business->owner_name}, hoy {$business->name} lleva \${$metrics['sales_today']} en {$metrics['orders_today']} órdenes. Puedes pedirme cobrar una venta por voz, agendar una cita, crear un anuncio para redes o consultar tus métricas.",
+        ];
+    }
+
+    private function executeProactiveGrowthTool(Business $business): array
+    {
+        $initiatives = $this->advisor->buildInitiatives($business);
+        $top = $initiatives[0] ?? null;
+
+        return [
+            'ok' => true,
+            'tool_used' => 'proactive_growth_advisor',
+            'badge' => $top['badge'] ?? 'Crecimiento',
+            'reply' => $top['message'] ?? "Tu negocio {$business->name} está listo para crecer. ¿Creamos una promoción o anuncio hoy?",
+            'actions' => $top['actions'] ?? [],
+            'initiatives' => $initiatives,
         ];
     }
 

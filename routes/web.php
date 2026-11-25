@@ -27,6 +27,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/{slug}/admin', [BusinessAdminController::class, 'dashboard'])->name('business.admin');
     Route::post('/{slug}/admin/features/toggle', [BusinessAdminController::class, 'toggleFeature'])->name('business.admin.toggle');
     Route::post('/{slug}/admin/assistant', [BusinessAdminController::class, 'assistantChat'])->name('business.admin.assistant');
+    Route::get('/{slug}/admin/assistant/proactive', [BusinessAdminController::class, 'proactiveBrief'])->name('business.admin.assistant.proactive');
     Route::get('/{slug}/admin/whatsapp/qr', [BusinessAdminController::class, 'whatsappQr'])->name('business.admin.wa_qr');
     Route::post('/{slug}/admin/dead-times', [BusinessAdminController::class, 'triggerDeadTimes'])->name('business.admin.dead_times');
     Route::post('/{slug}/admin/catalog', [BusinessAdminController::class, 'addCatalogItem'])->name('business.admin.catalog');
