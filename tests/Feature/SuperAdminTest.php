@@ -27,18 +27,18 @@ class SuperAdminTest extends TestCase
     {
         $user = User::factory()->create();
 
-        foreach (['/maestro', '/maestro/usuarios', '/maestro/crm', '/maestro/prospectos'] as $url) {
+        foreach (['/admin', '/admin/usuarios', '/admin/crm', '/admin/prospectos'] as $url) {
             $this->actingAs($user)->get($url)->assertForbidden();
         }
 
-        $this->actingAs($user)->post('/maestro/usuarios', [])->assertForbidden();
+        $this->actingAs($user)->post('/admin/usuarios', [])->assertForbidden();
     }
 
     public function test_superadmin_manages_accounts(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);
 
-        $this->actingAs($admin)->post('/maestro/usuarios', [
+        $this->actingAs($admin)->post('/admin/usuarios', [
             'name' => 'Ana', 'email' => 'ana@example.com', 'password' => 'secreto-123', 'is_admin' => true,
         ])->assertSessionHasNoErrors();
 
@@ -47,19 +47,19 @@ class SuperAdminTest extends TestCase
 
         $business = Business::factory()->create(['user_id' => null]);
         $this->actingAs($ana)->get("/{$business->slug}/admin")->assertForbidden();
-        $this->actingAs($admin)->patch("/maestro/negocios/{$business->id}/propietario", ['user_id' => $ana->id]);
+        $this->actingAs($admin)->patch("/admin/negocios/{$business->id}/propietario", ['user_id' => $ana->id]);
         $this->assertSame($ana->id, $business->fresh()->user_id);
 
-        $this->actingAs($admin)->get('/maestro/usuarios')->assertOk()->assertSee('ana@example.com');
-        $this->actingAs($admin)->get('/maestro')->assertOk()->assertSee('ana@example.com');
-        $this->actingAs($admin)->post("/maestro/usuarios/{$admin->id}/estado")->assertForbidden();
-        $this->actingAs($admin)->post("/maestro/usuarios/{$ana->id}/estado");
+        $this->actingAs($admin)->get('/admin/usuarios')->assertOk()->assertSee('ana@example.com');
+        $this->actingAs($admin)->get('/admin')->assertOk()->assertSee('ana@example.com');
+        $this->actingAs($admin)->post("/admin/usuarios/{$admin->id}/estado")->assertForbidden();
+        $this->actingAs($admin)->post("/admin/usuarios/{$ana->id}/estado");
         $this->post('/logout');
 
         $this->post('/login', ['email' => 'ana@example.com', 'password' => 'secreto-123'])->assertSessionHasErrors('email');
         $this->assertGuest();
 
-        $this->post('/login', ['email' => $admin->email, 'password' => 'password'])->assertRedirect('/maestro');
+        $this->post('/login', ['email' => $admin->email, 'password' => 'password'])->assertRedirect('/admin');
     }
 
     public function test_public_onboarding_cannot_take_over_an_existing_account(): void
@@ -84,7 +84,7 @@ class SuperAdminTest extends TestCase
         ]);
 
         $this->actingAs(User::factory()->create(['is_admin' => true]))
-            ->get('/maestro/prospectos?giro=tienda&zona=Centro')
+            ->get('/admin/prospectos?giro=tienda&zona=Centro')
             ->assertOk()->assertSee('Respaldo');
     }
 
@@ -120,15 +120,15 @@ class SuperAdminTest extends TestCase
 
         $this->actingAs(User::factory()->create(['is_admin' => true]));
 
-        $this->get('/maestro/prospectos?giro=estetica&zona=Roma+Norte')
+        $this->get('/admin/prospectos?giro=estetica&zona=Roma+Norte')
             ->assertOk()->assertSee('Salón Prueba')->assertDontSee('javascript:alert', false);
 
-        $this->post('/maestro/prospectos', ['ref' => 'osm:node/7', 'name' => 'Salón Prueba', 'phone' => '5550000000'])
+        $this->post('/admin/prospectos', ['ref' => 'osm:node/7', 'name' => 'Salón Prueba', 'phone' => '5550000000'])
             ->assertSessionHas('status');
 
         $this->assertSame('osm:node/7', $created[0]['referred']);
         $this->assertSame('opportunity', $created[0]['type']);
 
-        $this->get('/maestro/crm')->assertOk()->assertSee('Nuevo (1)')->assertSee('Salón Prueba');
+        $this->get('/admin/crm')->assertOk()->assertSee('Nuevo (1)')->assertSee('Salón Prueba');
     }
 }

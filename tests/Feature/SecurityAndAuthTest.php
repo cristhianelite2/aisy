@@ -48,9 +48,11 @@ class SecurityAndAuthTest extends TestCase
             ->assertDontSee('APPOINTMENT');
 
         // 4. Non-admin cannot access /maestro, admin can
-        $this->actingAs($owner)->get('/maestro')->assertForbidden();
+        $this->get('/')->assertSee('href="' . url('/admin') . '"', false);
+        $this->get('/maestro')->assertRedirect('/admin');
+        $this->actingAs($owner)->get('/admin')->assertForbidden();
         $admin = User::factory()->create(['is_admin' => true]);
-        $this->actingAs($admin)->get('/maestro')->assertOk()->assertSee('Cuenta Maestra');
+        $this->actingAs($admin)->get('/admin')->assertOk()->assertSee('Cuenta Maestra');
     }
 
     public function test_demo_seeder_creates_four_businesses_across_branches_and_phases(): void

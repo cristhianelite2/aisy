@@ -26,7 +26,8 @@ Route::post('/restablecer', [PasswordLinkController::class, 'update'])->middlewa
 Route::post('/soporte/salir', [SupportController::class, 'leave'])->middleware('auth')->name('support.leave');
 
 // Master Super-Admin Console
-Route::middleware(['auth', 'can:superadmin'])->prefix('maestro')->name('master.')->group(function (): void {
+Route::redirect('/maestro', '/admin'); // Dirección anterior del panel.
+Route::middleware(['auth', 'can:superadmin'])->prefix('admin')->name('master.')->group(function (): void {
     Route::get('/', [MasterAdminController::class, 'index'])->name('index');
     Route::patch('/negocios/{business}/propietario', [MasterUserController::class, 'assignOwner'])->name('businesses.owner');
 

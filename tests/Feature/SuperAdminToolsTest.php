@@ -34,23 +34,23 @@ class SuperAdminToolsTest extends TestCase
     {
         $ana = User::factory()->create();
 
-        $this->actingAs($ana)->post("/maestro/usuarios/{$ana->id}/rol", ['current_password' => 'password'])->assertForbidden();
-        $this->actingAs($this->admin)->post("/maestro/usuarios/{$ana->id}/rol", ['current_password' => 'mala'])
+        $this->actingAs($ana)->post("/admin/usuarios/{$ana->id}/rol", ['current_password' => 'password'])->assertForbidden();
+        $this->actingAs($this->admin)->post("/admin/usuarios/{$ana->id}/rol", ['current_password' => 'mala'])
             ->assertSessionHasErrors('current_password');
         $this->assertFalse($ana->fresh()->is_admin);
 
-        $this->post("/maestro/usuarios/{$ana->id}/rol", ['current_password' => 'password']);
+        $this->post("/admin/usuarios/{$ana->id}/rol", ['current_password' => 'password']);
         $this->assertTrue($ana->fresh()->is_admin);
-        $this->post("/maestro/usuarios/{$this->admin->id}/rol", ['current_password' => 'password'])->assertForbidden();
-        $this->post("/maestro/usuarios/{$ana->id}/rol", ['current_password' => 'password']);
+        $this->post("/admin/usuarios/{$this->admin->id}/rol", ['current_password' => 'password'])->assertForbidden();
+        $this->post("/admin/usuarios/{$ana->id}/rol", ['current_password' => 'password']);
         $this->assertFalse($ana->fresh()->is_admin);
 
         $new = ['name' => 'Beto', 'email' => 'beto@example.com', 'superadmin' => '1'];
-        $this->post('/maestro/usuarios', $new)->assertSessionHasErrors('current_password');
-        $this->post('/maestro/usuarios', $new + ['current_password' => 'password'])->assertSessionHas('link');
+        $this->post('/admin/usuarios', $new)->assertSessionHasErrors('current_password');
+        $this->post('/admin/usuarios', $new + ['current_password' => 'password'])->assertSessionHas('link');
         $this->assertTrue(User::where('email', 'beto@example.com')->firstOrFail()->is_admin);
 
-        $this->get('/maestro/usuarios')->assertOk()->assertSee('Quitar superadmin');
+        $this->get('/admin/usuarios')->assertOk()->assertSee('Quitar superadmin');
     }
 
     public function test_support_mode_enters_logs_and_returns(): void
@@ -59,14 +59,14 @@ class SuperAdminToolsTest extends TestCase
         $business = Business::factory()->create(['user_id' => $owner->id]);
         $other = User::factory()->create(['is_admin' => true]);
 
-        $this->actingAs($this->admin)->post("/maestro/usuarios/{$other->id}/entrar")->assertForbidden();
-        $this->post("/maestro/usuarios/{$owner->id}/entrar")->assertRedirect("/{$business->slug}/admin");
+        $this->actingAs($this->admin)->post("/admin/usuarios/{$other->id}/entrar")->assertForbidden();
+        $this->post("/admin/usuarios/{$owner->id}/entrar")->assertRedirect("/{$business->slug}/admin");
         $this->assertAuthenticatedAs($owner);
-        $this->get('/maestro')->assertForbidden();
+        $this->get('/admin')->assertForbidden();
         $this->get("/{$business->slug}/admin")->assertOk()->assertSee('Modo soporte');
         $this->postJson("/{$business->slug}/admin/features/toggle", ['feature' => 'promociones'])->assertOk();
 
-        $this->post('/soporte/salir')->assertRedirect('/maestro/usuarios');
+        $this->post('/soporte/salir')->assertRedirect('/admin/usuarios');
         $this->assertAuthenticatedAs($this->admin);
         $this->post('/soporte/salir')->assertForbidden();
 
@@ -75,12 +75,12 @@ class SuperAdminToolsTest extends TestCase
             'action' => 'business.admin.toggle', 'user_id' => $owner->id, 'impersonator_id' => $this->admin->id,
         ]);
         $this->assertDatabaseHas('audit_logs', ['action' => 'support.leave', 'impersonator_id' => $this->admin->id]);
-        $this->get('/maestro/bitacora')->assertOk()->assertSee('Entró como usuario');
+        $this->get('/admin/bitacora')->assertOk()->assertSee('Entró como usuario');
     }
 
     public function test_invitation_link_sets_the_password_once(): void
     {
-        $this->actingAs($this->admin)->post('/maestro/usuarios', ['name' => 'Ana', 'email' => 'ana@example.com']);
+        $this->actingAs($this->admin)->post('/admin/usuarios', ['name' => 'Ana', 'email' => 'ana@example.com']);
         $link = session('link');
         $this->post('/logout');
 
@@ -100,7 +100,7 @@ class SuperAdminToolsTest extends TestCase
         $owner = User::factory()->create();
         $business = Business::factory()->create(['user_id' => $owner->id, 'name' => 'Negocio Apagado']);
 
-        $this->actingAs($this->admin)->post("/maestro/negocios/{$business->id}/estado");
+        $this->actingAs($this->admin)->post("/admin/negocios/{$business->id}/estado");
         $this->assertFalse($business->fresh()->is_active);
         $this->get("/{$business->slug}/admin")->assertOk();
         $this->post('/logout');
@@ -113,7 +113,7 @@ class SuperAdminToolsTest extends TestCase
         $this->get('/')->assertOk()->assertDontSee('Negocio Apagado');
         $this->actingAs($owner)->get("/{$business->slug}/admin")->assertStatus(503);
 
-        $this->actingAs($this->admin)->post("/maestro/negocios/{$business->id}/estado");
+        $this->actingAs($this->admin)->post("/admin/negocios/{$business->id}/estado");
         $this->actingAs($owner)->get("/{$business->slug}/admin")->assertOk();
     }
 
@@ -122,29 +122,29 @@ class SuperAdminToolsTest extends TestCase
         $business = Business::factory()->create(['branch' => 'estetica']);
         $this->actingAs($this->admin);
 
-        $this->patch("/maestro/cobros/negocios/{$business->id}", [
+        $this->patch("/admin/cobros/negocios/{$business->id}", [
             'plan_name' => 'Pro', 'plan_price' => '499', 'plan_expires_at' => now()->subDay()->toDateString(),
         ])->assertSessionHasNoErrors();
-        $this->post('/maestro/cobros/pagos', [
+        $this->post('/admin/cobros/pagos', [
             'business_id' => $business->id, 'concept' => 'Mensualidad', 'amount' => '499', 'due_date' => now()->toDateString(),
         ])->assertSessionHasNoErrors();
-        $this->get('/maestro/cobros')->assertOk()->assertSee('Plan vencido')->assertSee('Mensualidad')->assertSee('$499.00');
+        $this->get('/admin/cobros')->assertOk()->assertSee('Plan vencido')->assertSee('Mensualidad')->assertSee('$499.00');
 
         $payment = Payment::firstOrFail();
-        $this->post("/maestro/cobros/pagos/{$payment->id}/pagado");
+        $this->post("/admin/cobros/pagos/{$payment->id}/pagado");
         $this->assertNotNull($payment->fresh()->paid_at);
-        $this->delete("/maestro/cobros/pagos/{$payment->id}")->assertForbidden();
+        $this->delete("/admin/cobros/pagos/{$payment->id}")->assertForbidden();
 
-        $this->patch("/maestro/negocios/{$business->id}/modulos", ['features' => ['agenda']]);
+        $this->patch("/admin/negocios/{$business->id}/modulos", ['features' => ['agenda']]);
         $this->assertTrue($business->fresh()->isFeatureEnabled('agenda'));
         $this->assertFalse($business->fresh()->isFeatureEnabled('promociones'));
-        $this->patch("/maestro/negocios/{$business->id}/modulos", ['features' => ['inventado']])->assertSessionHasErrors();
-        $this->get('/maestro')->assertOk()->assertSee('Guardar módulos');
+        $this->patch("/admin/negocios/{$business->id}/modulos", ['features' => ['inventado']])->assertSessionHasErrors();
+        $this->get('/admin')->assertOk()->assertSee('Guardar módulos');
     }
 
     public function test_status_page_raises_alerts_and_failed_logins_are_logged(): void
     {
-        $this->actingAs($this->admin)->get('/maestro/servicios?revisar=1')
+        $this->actingAs($this->admin)->get('/admin/servicios?revisar=1')
             ->assertOk()->assertSee('Servicios caídos: Odoo, PostgreSQL, WhatsApp, Túnel público');
         $this->post('/logout');
 
@@ -162,11 +162,11 @@ class SuperAdminToolsTest extends TestCase
     public function test_two_factor_protects_the_login(): void
     {
         $this->freezeTime();
-        $this->actingAs($this->admin)->get('/maestro/seguridad')->assertOk();
+        $this->actingAs($this->admin)->get('/admin/seguridad')->assertOk();
         $secret = session('2fa_setup');
         $code = Totp::code($secret, intdiv(now()->timestamp, 30));
 
-        $this->post('/maestro/seguridad', ['code' => $code, 'current_password' => 'password'])->assertSessionHas('recovery_codes');
+        $this->post('/admin/seguridad', ['code' => $code, 'current_password' => 'password'])->assertSessionHas('recovery_codes');
         $recovery = session('recovery_codes')[0];
         $this->assertNotSame($secret, $this->admin->fresh()->getRawOriginal('two_factor_secret'));
         $this->post('/logout');
@@ -174,7 +174,7 @@ class SuperAdminToolsTest extends TestCase
         $login = ['email' => $this->admin->email, 'password' => 'password'];
         $this->post('/login', $login)->assertRedirect('/login/verificar');
         $this->assertGuest();
-        $this->get('/maestro')->assertRedirect('/login');
+        $this->get('/admin')->assertRedirect('/login');
         // El código usado al activar ya no sirve.
         $this->post('/login/verificar', ['code' => $code])->assertSessionHasErrors('code');
         $this->assertGuest();
