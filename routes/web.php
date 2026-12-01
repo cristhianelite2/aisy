@@ -4,7 +4,14 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BusinessAdminController;
 use App\Http\Controllers\BusinessLandingController;
 use App\Http\Controllers\MasterAdminController;
+use App\Http\Controllers\MasterBillingController;
+use App\Http\Controllers\MasterCrmController;
+use App\Http\Controllers\MasterSecurityController;
+use App\Http\Controllers\MasterUserController;
 use App\Http\Controllers\OnboardingController;
+use App\Http\Controllers\PasswordLinkController;
+use App\Http\Controllers\SupportController;
+use App\Http\Controllers\TwoFactorChallengeController;
 use Illuminate\Support\Facades\Route;
 
 // Authentication
@@ -12,8 +19,49 @@ Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.submit');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
+Route::get('/login/verificar', [TwoFactorChallengeController::class, 'show'])->name('login.verify');
+Route::post('/login/verificar', [TwoFactorChallengeController::class, 'verify'])->middleware('throttle:10,1')->name('login.verify.submit');
+Route::get('/restablecer/{token}', [PasswordLinkController::class, 'show'])->name('password.reset');
+Route::post('/restablecer', [PasswordLinkController::class, 'update'])->middleware('throttle:10,1')->name('password.update');
+Route::post('/soporte/salir', [SupportController::class, 'leave'])->middleware('auth')->name('support.leave');
+
 // Master Super-Admin Console
-Route::get('/maestro', [MasterAdminController::class, 'index'])->middleware('auth')->name('master.index');
+Route::middleware(['auth', 'can:superadmin'])->prefix('maestro')->name('master.')->group(function (): void {
+    Route::get('/', [MasterAdminController::class, 'index'])->name('index');
+    Route::patch('/negocios/{business}/propietario', [MasterUserController::class, 'assignOwner'])->name('businesses.owner');
+
+    Route::get('/usuarios', [MasterUserController::class, 'index'])->name('users');
+    Route::post('/usuarios', [MasterUserController::class, 'store'])->name('users.store');
+    Route::patch('/usuarios/{user}', [MasterUserController::class, 'update'])->name('users.update');
+    Route::post('/usuarios/{user}/estado', [MasterUserController::class, 'toggleActive'])->name('users.toggle');
+    Route::post('/usuarios/{user}/rol', [MasterUserController::class, 'setRole'])->middleware('throttle:10,1')->name('users.role');
+    Route::post('/usuarios/{user}/enlace', [MasterUserController::class, 'accessLink'])->name('users.link');
+    Route::post('/usuarios/{user}/entrar', [SupportController::class, 'enter'])->name('users.impersonate');
+
+    Route::post('/negocios/{business}/estado', [MasterAdminController::class, 'toggleBusiness'])->name('businesses.toggle');
+    Route::patch('/negocios/{business}/modulos', [MasterAdminController::class, 'features'])->name('businesses.features');
+
+    Route::get('/cobros', [MasterBillingController::class, 'index'])->name('billing');
+    Route::patch('/cobros/negocios/{business}', [MasterBillingController::class, 'updatePlan'])->name('billing.plan');
+    Route::post('/cobros/pagos', [MasterBillingController::class, 'storePayment'])->name('billing.payments.store');
+    Route::post('/cobros/pagos/{payment}/pagado', [MasterBillingController::class, 'markPaid'])->name('billing.payments.paid');
+    Route::delete('/cobros/pagos/{payment}', [MasterBillingController::class, 'destroy'])->name('billing.payments.destroy');
+
+    Route::get('/servicios', [MasterAdminController::class, 'status'])->name('status');
+    Route::get('/bitacora', [MasterAdminController::class, 'audit'])->name('audit');
+
+    Route::get('/seguridad', [MasterSecurityController::class, 'index'])->name('security');
+    Route::post('/seguridad', [MasterSecurityController::class, 'enable'])->middleware('throttle:10,1')->name('security.enable');
+    Route::delete('/seguridad', [MasterSecurityController::class, 'disable'])->middleware('throttle:10,1')->name('security.disable');
+
+    Route::get('/crm', [MasterCrmController::class, 'index'])->name('crm');
+    Route::post('/crm', [MasterCrmController::class, 'store'])->name('crm.store');
+    Route::patch('/crm/{lead}/etapa', [MasterCrmController::class, 'move'])->whereNumber('lead')->name('crm.move');
+    Route::post('/crm/{lead}/perdida', [MasterCrmController::class, 'lose'])->whereNumber('lead')->name('crm.lose');
+
+    Route::get('/prospectos', [MasterCrmController::class, 'prospects'])->middleware('throttle:20,1')->name('prospects');
+    Route::post('/prospectos', [MasterCrmController::class, 'addProspect'])->name('prospects.add');
+});
 
 // Onboarding & Platform Entry
 Route::get('/', [OnboardingController::class, 'index'])->name('home');

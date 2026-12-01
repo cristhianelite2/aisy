@@ -18,7 +18,7 @@ class OnboardingController extends Controller
 {
     public function index(): View
     {
-        $businesses = Business::latest()->limit(12)->get();
+        $businesses = Business::where('is_active', true)->latest()->limit(12)->get();
 
         return view('onboarding.index', compact('businesses'));
     }
@@ -50,6 +50,10 @@ class OnboardingController extends Controller
                     'password' => Hash::make(Str::random(24)),
                 ]
             );
+            // El teléfono es público: no sirve como prueba de identidad de una cuenta existente.
+            if (!$user->wasRecentlyCreated) {
+                return back()->withErrors(['owner_phone' => 'Ya existe una cuenta con ese número. Inicia sesión para agregar otro negocio.'])->withInput();
+            }
             Auth::login($user);
         }
 

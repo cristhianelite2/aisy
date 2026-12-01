@@ -1,6 +1,8 @@
 # Runtime binaries & data (portable, excluded from repo)
 .runtime/pgsql/
 .runtime/pgsql-data/
+.runtime/pgsql-data.bak-*/
+.runtime/pgsql-dumpall-*.sql
 .runtime/odoo/
 .runtime/odoo-venv/
 .runtime/odoo.conf

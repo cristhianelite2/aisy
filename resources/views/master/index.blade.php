@@ -4,6 +4,7 @@
 
 @section('content')
 <div class="max-w-7xl mx-auto px-4 py-8 space-y-8">
+    @include('master.nav')
     <header class="flex flex-wrap items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
         <div>
             <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Panel Super-Administrador</span>
@@ -40,9 +41,41 @@
                 <tbody class="divide-y divide-slate-100">
                     @foreach($businesses as $b)
                         <tr>
-                            <td class="py-3 pr-4 font-bold text-slate-900">{{ $b->name }}</td>
+                            <td class="py-3 pr-4 font-bold text-slate-900">
+                                {{ $b->name }}
+                                @unless($b->is_active)<span class="ml-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">Suspendido</span>@endunless
+                                <form action="{{ route('master.businesses.toggle', $b) }}" method="POST" class="mt-1" onsubmit="return confirm('¿Cambiar el estado de este negocio y su página pública?')">
+                                    @csrf
+                                    <button type="submit" class="px-2 py-1 rounded-lg bg-slate-100 font-bold cursor-pointer">{{ $b->is_active ? 'Suspender' : 'Reactivar' }}</button>
+                                </form>
+                                <details class="mt-1 font-normal">
+                                    <summary class="text-sky-700 font-semibold cursor-pointer">Módulos</summary>
+                                    <form action="{{ route('master.businesses.features', $b) }}" method="POST" class="mt-2 space-y-1">
+                                        @csrf @method('PATCH')
+                                        @foreach(array_keys(\App\Models\Business::defaultFeaturesForBranch($b->branch) + ($b->features ?? [])) as $feature)
+                                            <label class="flex items-center gap-2 whitespace-nowrap">
+                                                <input type="checkbox" name="features[]" value="{{ $feature }}" @checked($b->isFeatureEnabled($feature))>
+                                                {{ \App\Models\Business::featureLabels()[$feature] ?? $feature }}
+                                            </label>
+                                        @endforeach
+                                        <button type="submit" class="px-2 py-1 rounded-lg bg-slate-900 text-white font-bold cursor-pointer">Guardar módulos</button>
+                                    </form>
+                                </details>
+                            </td>
                             <td class="py-3 pr-4 capitalize">{{ $b->branch }}</td>
-                            <td class="py-3 pr-4">{{ $b->owner_name }} ({{ $b->owner_phone }})</td>
+                            <td class="py-3 pr-4">
+                                {{ $b->owner_name }} ({{ $b->owner_phone }})
+                                <form action="{{ route('master.businesses.owner', $b) }}" method="POST" class="flex gap-2 mt-1">
+                                    @csrf @method('PATCH')
+                                    <select name="user_id" required aria-label="Cuenta propietaria de {{ $b->name }}" class="max-w-52 rounded-lg border border-slate-300 px-2 py-1">
+                                        <option value="" disabled @selected(!$b->user_id)>Sin cuenta</option>
+                                        @foreach($users as $u)
+                                            <option value="{{ $u->id }}" @selected($b->user_id === $u->id)>{{ $u->email }}</option>
+                                        @endforeach
+                                    </select>
+                                    <button type="submit" class="px-2 py-1 rounded-lg bg-slate-100 font-bold cursor-pointer">Asignar</button>
+                                </form>
+                            </td>
                             <td class="py-3 pr-4 font-mono">#{{ $b->odoo_company_id }}</td>
                             <td class="py-3 pr-4">{{ $b->operations_count }}</td>
                             <td class="py-3 pr-4">{{ $b->activities_count }}</td>

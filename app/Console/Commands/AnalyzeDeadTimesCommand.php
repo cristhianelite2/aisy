@@ -14,7 +14,7 @@ class AnalyzeDeadTimesCommand extends Command
 
     public function handle(DeadTimeRecommendationService $service): int
     {
-        $query = Business::query()->where('provisioning_status', 'ready');
+        $query = Business::query()->where('provisioning_status', 'ready')->where('is_active', true);
         if ($slug = $this->option('slug')) {
             $query->where('slug', $slug);
         }

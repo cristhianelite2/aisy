@@ -12,7 +12,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // cloudflared reenvía desde local; sin esto los enlaces salen en http detrás del túnel.
+        $middleware->trustProxies(at: '127.0.0.1');
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+        $middleware->web(append: [
+            \App\Http\Middleware\RecordActivity::class,
+            \App\Http\Middleware\EnsureBusinessActive::class,
+        ]);
+        $middleware->api(append: [\App\Http\Middleware\EnsureBusinessActive::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

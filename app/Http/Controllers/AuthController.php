@@ -25,15 +25,29 @@ class AuthController extends Controller
             'password' => 'required|string',
         ]);
 
-        if (Auth::attempt($credentials, $request->boolean('remember'))) {
-            $request->session()->regenerate();
-
-            return redirect()->intended(route('home'));
+        if (!Auth::validate($credentials + ['is_active' => true])) {
+            return back()->withErrors([
+                'email' => 'Las credenciales no coinciden con nuestros registros.',
+            ])->onlyInput('email');
         }
 
-        return back()->withErrors([
-            'email' => 'Las credenciales no coinciden con nuestros registros.',
-        ])->onlyInput('email');
+        $user = Auth::getLastAttempted();
+        $request->session()->forget('impersonator_id');
+
+        if ($user->two_factor_secret) {
+            $request->session()->put('2fa', [
+                'id' => $user->id,
+                'remember' => $request->boolean('remember'),
+                'expires' => now()->addMinutes(5)->timestamp,
+            ]);
+
+            return redirect()->route('login.verify');
+        }
+
+        Auth::login($user, $request->boolean('remember'));
+        $request->session()->regenerate();
+
+        return redirect()->intended(route($user->is_admin ? 'master.index' : 'home'));
     }
 
     public function logout(Request $request): RedirectResponse

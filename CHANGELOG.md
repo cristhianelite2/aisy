@@ -1,5 +1,9 @@
 # Changelog — Aisy
 
+## [0.3.5] - 2026-11-25
+### Changed
+- **Personalización de Sitio Web en el Menú Lateral (`/{slug}/admin`)**: Se movió **Personalización de Sitio Web** a su propia pestaña directa en el menú izquierdo (`🎨 Personalizar Sitio Web`), separada de `⚙️ Módulos`, con el formulario de edición abierto directamente sin tener que activar/abrir el interruptor de Modo Avanzado.
+
 ## [0.3.4] - 2026-11-25
 ### Added
 - **Asistente IA Proactivo para Crecimiento (`ProactiveGrowthAdvisorService`)**: El Asistente IA en `/{slug}/admin` y WhatsApp ahora inicia la conversación automáticamente con base en el estado real del negocio (espacios libres en agenda/demanda hoy, falta de promociones activas, WhatsApp desconectado, catálogo corto, Google Maps y alcance en redes), incluye botones de respuesta rápida en 1 toque, seguimiento proactivo tras interactuar, botón `💡 Otra idea` y endpoint `GET /{slug}/admin/assistant/proactive`.

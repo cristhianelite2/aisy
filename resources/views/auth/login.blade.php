@@ -13,6 +13,10 @@
             <p class="text-xs text-slate-500 mt-1">Administra tus negocios, módulos, Odoo y Asistente WhatsApp.</p>
         </div>
 
+        @if(session('status'))
+            <div role="status" class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">{{ session('status') }}</div>
+        @endif
+
         @if($errors->any())
             <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs">
                 {{ $errors->first() }}
@@ -23,7 +27,7 @@
             @csrf
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Correo electrónico</label>
-                <input type="email" name="email" value="{{ old('email') }}" required autofocus placeholder="demo@aisy.ceballosleon.com"
+                <input type="email" name="email" value="{{ old('email') }}" required autofocus placeholder="tu@correo.com"
                     class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
             </div>
             <div>
@@ -40,11 +44,7 @@
             </button>
         </form>
 
-        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
-            <div class="font-bold text-slate-800">Cuenta Demo (4 negocios precargados):</div>
-            <div>Correo: <code class="font-mono text-slate-900">demo@aisy.ceballosleon.com</code></div>
-            <div>Clave: <code class="font-mono text-slate-900">Aisy2026!</code></div>
-        </div>
+        <p class="text-center text-xs text-slate-500">¿Olvidaste tu contraseña? Pide un enlace a tu administrador.</p>
 
         <div class="text-center">
             <a href="{{ route('home') }}" class="text-xs font-semibold text-sky-600 hover:underline">← Volver al inicio / Crear negocio</a>

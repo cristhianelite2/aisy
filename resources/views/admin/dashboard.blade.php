@@ -174,9 +174,13 @@
                     class="tab-btn w-full text-left flex items-center gap-3 px-3.5 py-3 lg:py-2.5 rounded-xl text-sm lg:text-xs font-bold whitespace-nowrap cursor-pointer text-slate-600 hover:bg-slate-100 transition-colors">
                     <span class="text-base lg:text-sm">📣</span> WhatsApp, Redes y Maps
                 </button>
-                <button type="button" onclick="switchTab('config')" data-tab-btn="config" data-tab-title="Módulos y Sitio Web"
+                <button type="button" onclick="switchTab('sitio')" data-tab-btn="sitio" data-tab-title="Personalizar Sitio Web"
                     class="tab-btn w-full text-left flex items-center gap-3 px-3.5 py-3 lg:py-2.5 rounded-xl text-sm lg:text-xs font-bold whitespace-nowrap cursor-pointer text-slate-600 hover:bg-slate-100 transition-colors">
-                    <span class="text-base lg:text-sm">⚙️</span> Módulos y Sitio Web
+                    <span class="text-base lg:text-sm">🎨</span> Personalizar Sitio Web
+                </button>
+                <button type="button" onclick="switchTab('config')" data-tab-btn="config" data-tab-title="Módulos"
+                    class="tab-btn w-full text-left flex items-center gap-3 px-3.5 py-3 lg:py-2.5 rounded-xl text-sm lg:text-xs font-bold whitespace-nowrap cursor-pointer text-slate-600 hover:bg-slate-100 transition-colors">
+                    <span class="text-base lg:text-sm">⚙️</span> Módulos
                 </button>
             </nav>
         </div>
@@ -379,7 +383,7 @@
                         </section>
                     </div>
                 @else
-                    <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 text-center text-sm text-slate-500">El módulo <strong>Agenda de Citas</strong> está apagado. Enciéndelo en la pestaña "Módulos y Sitio Web".</div>
+                    <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 text-center text-sm text-slate-500">El módulo <strong>Agenda de Citas</strong> está apagado. Enciéndelo en la pestaña "Módulos".</div>
                 @endif
             @endif
 
@@ -693,34 +697,21 @@
             </div>
         </div>
 
-        {{-- TAB 6: MÓDULOS Y MODO AVANZADO DE SITIO WEB --}}
-        <div data-tab-panel="config" class="tab-panel hidden space-y-5 lg:space-y-6">
-            <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
-                <h2 class="font-bold text-slate-900 mb-4">🎛️ Módulos Prendibles / Apagables</h2>
-                <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    @foreach(($business->features ?? []) as $key => $enabled)
-                        <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100">
-                            <span class="text-xs font-semibold text-slate-800">{{ $featureLabels[$key] ?? $key }}</span>
-                            <input type="checkbox" {{ $enabled ? 'checked' : '' }} onchange="toggleFeature('{{ $key }}', this.checked)"
-                                class="w-4 h-4 accent-sky-600 shrink-0">
-                        </label>
-                    @endforeach
-                </div>
-            </section>
-
+        {{-- TAB 6: PERSONALIZACIÓN DE SITIO WEB --}}
+        <div data-tab-panel="sitio" class="tab-panel hidden space-y-5 lg:space-y-6">
             <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-5">
                 <div class="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h2 class="font-extrabold text-slate-900 text-base">🎨 Personalización de Sitio Web y Modo Avanzado</h2>
-                        <p class="text-xs text-slate-500">Activa el modo avanzado para editar textos, imágenes, colores y secciones de tu sitio público.</p>
+                        <h2 class="font-extrabold text-slate-900 text-base">🎨 Personalización de Sitio Web</h2>
+                        <p class="text-xs text-slate-500">Edita textos, imágenes, colores y secciones de tu sitio público.</p>
                     </div>
-                    <label class="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-slate-100 border border-slate-200 cursor-pointer">
-                        <input type="checkbox" id="toggle-advanced-mode" {{ $business->advanced_mode ? 'checked' : '' }} onchange="toggleAdvancedMode(this.checked)" class="w-4 h-4 accent-sky-600">
-                        <span class="text-xs font-bold text-slate-800">Modo Avanzado</span>
-                    </label>
+                    <a href="{{ route('business.landing', ['slug' => $business->slug]) }}" target="_blank"
+                       class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold shrink-0">
+                        🌐 Ver Sitio Público →
+                    </a>
                 </div>
 
-                <form id="advanced-landing-form" onsubmit="saveLandingConfig(event)" class="{{ $business->advanced_mode ? '' : 'hidden' }} space-y-5 pt-4 border-t border-slate-200">
+                <form id="advanced-landing-form" onsubmit="saveLandingConfig(event)" class="space-y-5 pt-4 border-t border-slate-200">
                     <div class="grid sm:grid-cols-3 gap-4 text-xs">
                         <div>
                             <label class="block font-semibold text-slate-700 mb-1">Color Principal</label>
@@ -791,6 +782,22 @@
                         </button>
                     </div>
                 </form>
+            </section>
+        </div>
+
+        {{-- TAB 7: MÓDULOS --}}
+        <div data-tab-panel="config" class="tab-panel hidden space-y-5 lg:space-y-6">
+            <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
+                <h2 class="font-bold text-slate-900 mb-4">🎛️ Módulos Prendibles / Apagables</h2>
+                <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    @foreach(($business->features ?? []) as $key => $enabled)
+                        <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100">
+                            <span class="text-xs font-semibold text-slate-800">{{ $featureLabels[$key] ?? $key }}</span>
+                            <input type="checkbox" {{ $enabled ? 'checked' : '' }} onchange="toggleFeature('{{ $key }}', this.checked)"
+                                class="w-4 h-4 accent-sky-600 shrink-0">
+                        </label>
+                    @endforeach
+                </div>
             </section>
         </div>
     </main>
@@ -1110,23 +1117,11 @@ function selectTable(tableName) {
     }
 }
 
-async function toggleAdvancedMode(enabled) {
-    const form = document.getElementById('advanced-landing-form');
-    if (enabled) form.classList.remove('hidden');
-    else form.classList.add('hidden');
-
-    await fetch("{{ route('business.admin.landing_config', ['slug' => $business->slug]) }}", {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
-        body: JSON.stringify({ advanced_mode: enabled })
-    });
-}
-
 async function saveLandingConfig(e) {
     e.preventDefault();
     const statusEl = document.getElementById('adv-save-status');
     statusEl.textContent = 'Guardando...';
-    await fetch("{{ route('business.admin.landing_config', ['slug' => $business->slug]) }}", {
+    const res = await fetch("{{ route('business.admin.landing_config', ['slug' => $business->slug]) }}", {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
         body: JSON.stringify({
@@ -1148,6 +1143,10 @@ async function saveLandingConfig(e) {
             }
         })
     });
+    if (!res.ok) {
+        statusEl.textContent = '❌ No se pudieron guardar los cambios. Intenta de nuevo.';
+        return;
+    }
     statusEl.textContent = '✅ Cambios guardados en tu sitio público.';
 }
 

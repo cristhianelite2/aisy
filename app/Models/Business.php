@@ -48,6 +48,9 @@ class Business extends Model
         'gmaps_kit' => 'array',
         'provisioning_steps' => 'array',
         'wa_connected' => 'boolean',
+        'is_active' => 'boolean',
+        'plan_price' => 'decimal:2',
+        'plan_expires_at' => 'date',
         'latitude' => 'float',
         'longitude' => 'float',
     ];
@@ -68,7 +71,7 @@ class Business extends Model
             $base = 'negocio';
         }
 
-        $reserved = ['nuevo', 'api', 'admin', 'login', 'logout', 'up', 'storage'];
+        $reserved = ['nuevo', 'api', 'admin', 'login', 'logout', 'up', 'storage', 'maestro'];
         if (in_array($base, $reserved, true)) {
             $base .= '-local';
         }

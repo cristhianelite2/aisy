@@ -24,7 +24,7 @@ class BusinessAdminController extends Controller
         if (!$user) {
             abort(401);
         }
-        if ($business->user_id !== null && $business->user_id !== $user->id && !$user->is_admin) {
+        if ($business->user_id !== $user->id && !$user->is_admin) {
             abort(403, 'No tienes permiso para administrar este negocio.');
         }
     }
