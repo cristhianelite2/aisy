@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\Business;
 use App\Models\BusinessActivity;
+use App\Models\Payment;
 use App\Models\User;
 use App\Services\SystemStatusService;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +22,9 @@ class MasterAdminController extends Controller
         $recentActivities = BusinessActivity::with('business')->latest()->limit(30)->get();
         $odooUrl = config('aisy.odoo.url', 'http://127.0.0.1:8069') . '/web/login';
 
-        return view('master.index', compact('businesses', 'recentActivities', 'odooUrl', 'users'));
+        $pendingTotal = Payment::whereNull('paid_at')->sum('amount');
+
+        return view('master.index', compact('businesses', 'recentActivities', 'odooUrl', 'users', 'pendingTotal'));
     }
 
     public function toggleBusiness(Request $request, Business $business): RedirectResponse

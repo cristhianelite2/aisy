@@ -25,6 +25,6 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::define('superadmin', fn (User $user): bool => (bool) $user->is_admin);
 
-        View::composer('master.nav', fn ($view) => $view->with('servicesDown', app(SystemStatusService::class)->down()));
+        View::composer(['layouts.master', 'master.nav'],fn ($view) => $view->with('servicesDown', app(SystemStatusService::class)->down()));
     }
 }

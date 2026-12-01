@@ -1,38 +1,21 @@
-<nav aria-label="Secciones del superadmin" class="flex flex-wrap items-center gap-2">
-    @foreach([
-        'master.index' => '🏢 Negocios',
-        'master.users' => '👥 Usuarios',
-        'master.crm' => '📈 CRM',
-        'master.prospects' => '🔎 Prospectos',
-        'master.billing' => '💳 Cobros',
-        'master.status' => '🩺 Servicios',
-        'master.audit' => '📜 Bitácora',
-        'master.security' => '🔐 Seguridad',
-    ] as $route => $label)
-        <a href="{{ route($route) }}" @if(request()->routeIs($route)) aria-current="page" @endif
-            class="px-4 py-2 rounded-xl text-xs font-bold {{ request()->routeIs($route) ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100' }}">{{ $label }}</a>
+@php($sections = [
+    'master.index' => ['Negocios', 'M3 21h18M5 21V5a2 2 0 012-2h10a2 2 0 012 2v16M9 7h1m4 0h1M9 11h1m4 0h1M10 21v-4h4v4'],
+    'master.users' => ['Usuarios', 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM4 21a8 8 0 0116 0'],
+    'master.crm' => ['CRM', 'M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v6h-4z'],
+    'master.prospects' => ['Prospectos', 'M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z'],
+    'master.billing' => ['Cobros', 'M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7zM3 10h18M7 15h3'],
+    'master.status' => ['Servicios', 'M3 12h4l3 8 4-16 3 8h4'],
+    'master.audit' => ['Bitácora', 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'],
+    'master.security' => ['Seguridad', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6l8-3zM9 12l2 2 4-4'],
+])
+<nav aria-label="Secciones del superadmin" class="flex-1 space-y-1 overflow-y-auto px-3">
+    @foreach($sections as $route => [$label, $icon])
+        @php($current = request()->routeIs($route))
+        <a href="{{ route($route) }}" @if($current) aria-current="page" @endif
+            class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition-colors {{ $current ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
+            <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
+            {{ $label }}
+            @if($route === 'master.status' && $servicesDown)<span class="ml-auto h-2 w-2 rounded-full bg-rose-500"><span class="sr-only">hay fallas</span></span>@endif
+        </a>
     @endforeach
-    <form action="{{ route('logout') }}" method="POST" class="ml-auto">
-        @csrf
-        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:underline cursor-pointer">Cerrar sesión</button>
-    </form>
 </nav>
-
-@if($servicesDown)
-    <div role="alert" class="p-3 rounded-xl bg-rose-600 text-white text-sm font-bold">
-        ⚠️ Servicios caídos: {{ implode(', ', $servicesDown) }}.
-        <a href="{{ route('master.status') }}" class="underline">Ver estado</a>
-    </div>
-@endif
-@if(session('status'))
-    <div role="status" class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">{{ session('status') }}</div>
-@endif
-@if(session('link'))
-    <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs space-y-1">
-        <label for="access-link" class="font-bold block">Envía este enlace solo a esa persona. Sirve una vez, vence en 48 horas y no volverá a mostrarse.</label>
-        <input id="access-link" readonly value="{{ session('link') }}" onfocus="this.select()" class="w-full rounded-lg border border-sky-300 bg-white px-2 py-1 font-mono">
-    </div>
-@endif
-@if($errors->any())
-    <div role="alert" class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs">{{ $errors->first() }}</div>
-@endif
