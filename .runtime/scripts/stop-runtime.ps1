@@ -10,6 +10,12 @@ function Stop-Port([int]$port) {
         ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }
 }
 
+# Primero el ciclo que lo relanza, luego el worker.
+Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe' OR Name = 'php.exe'" |
+    Where-Object { $_.CommandLine -match 'aisy\\artisan.*queue:work' } |
+    Sort-Object { $_.Name -ne 'powershell.exe' } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+
 Stop-Port 8085
 Stop-Port 8069
 

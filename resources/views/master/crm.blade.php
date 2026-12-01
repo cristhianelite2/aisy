@@ -5,10 +5,11 @@
 @section('subtitle', 'Oportunidades sincronizadas con Odoo.')
 
 @section('actions')
-    <a href="{{ route('master.prospects') }}" class="btn btn-soft">Buscar prospectos</a>
+    <a href="{{ route('master.prospects') }}" class="btn btn-soft">Prospectos</a>
 @endsection
 
 @section('page')
+@include('master._funnel')
 @if($odooError)
     <div role="alert" class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">No se pudo leer Odoo. Revisa que esté encendido y recarga la página.</div>
 @else

@@ -2,12 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\Integrations\ProspectSearchService;
 use App\Services\Odoo\OdooClient;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
 
@@ -31,7 +29,9 @@ class MasterCrmController extends Controller
             $odooError = true;
         }
 
-        return view('master.crm', compact('stages', 'leads', 'odooError'));
+        $funnel = MasterProspectController::funnel();
+
+        return view('master.crm', compact('stages', 'leads', 'odooError', 'funnel'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -69,64 +69,6 @@ class MasterCrmController extends Controller
             $this->odoo->executeKw('crm.lead', 'action_set_lost', [[$lead]]);
 
             return 'Oportunidad marcada como perdida.';
-        });
-    }
-
-    public function prospects(Request $request, ProspectSearchService $search): View
-    {
-        $filters = $request->validate([
-            'giro' => ['nullable', Rule::in(array_keys(ProspectSearchService::GIROS))],
-            'zona' => 'nullable|string|max:120',
-            'radio' => 'nullable|integer|between:200,5000',
-        ]);
-        $results = null;
-        $searchError = false;
-
-        if (!empty($filters['giro']) && !empty($filters['zona'])) {
-            try {
-                $results = $search->search($filters['giro'], $filters['zona'], (int) ($filters['radio'] ?? 1500));
-            } catch (Throwable $e) {
-                report($e);
-                $searchError = true;
-            }
-        }
-
-        return view('master.prospects', compact('filters', 'results', 'searchError'));
-    }
-
-    public function addProspect(Request $request): RedirectResponse
-    {
-        $data = $request->validate([
-            'ref' => ['required', 'regex:#^osm:(node|way|relation)/\d+$#'],
-            'name' => 'required|string|max:255',
-            'phone' => 'nullable|string|max:255',
-            'email' => 'nullable|string|max:255',
-            'website' => 'nullable|url:http,https|max:500',
-            'address' => 'nullable|string|max:255',
-        ]);
-
-        return $this->withOdoo(function () use ($data): string {
-            // Incluye las archivadas (perdidas) para no volver a crearlas.
-            $exists = $this->odoo->searchRead('crm.lead', [
-                ['referred', '=', $data['ref']], ['active', 'in', [true, false]],
-            ], ['id'], 1);
-
-            if ($exists) {
-                return "{$data['name']} ya estaba en el CRM.";
-            }
-
-            $this->odoo->create('crm.lead', array_filter([
-                'type' => 'opportunity',
-                'name' => $data['name'],
-                'partner_name' => $data['name'],
-                'phone' => $data['phone'] ?? null,
-                'email_from' => $data['email'] ?? null,
-                'website' => $data['website'] ?? null,
-                'street' => $data['address'] ?? null,
-                'referred' => $data['ref'],
-            ]));
-
-            return "{$data['name']} agregado al CRM.";
         });
     }
 

@@ -6,10 +6,12 @@ use App\Http\Controllers\BusinessLandingController;
 use App\Http\Controllers\MasterAdminController;
 use App\Http\Controllers\MasterBillingController;
 use App\Http\Controllers\MasterCrmController;
+use App\Http\Controllers\MasterProspectController;
 use App\Http\Controllers\MasterSecurityController;
 use App\Http\Controllers\MasterUserController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PasswordLinkController;
+use App\Http\Controllers\ProspectReportController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TwoFactorChallengeController;
 use Illuminate\Support\Facades\Route;
@@ -60,9 +62,17 @@ Route::middleware(['auth', 'can:superadmin'])->prefix('admin')->name('master.')-
     Route::patch('/crm/{lead}/etapa', [MasterCrmController::class, 'move'])->whereNumber('lead')->name('crm.move');
     Route::post('/crm/{lead}/perdida', [MasterCrmController::class, 'lose'])->whereNumber('lead')->name('crm.lose');
 
-    Route::get('/prospectos', [MasterCrmController::class, 'prospects'])->middleware('throttle:20,1')->name('prospects');
-    Route::post('/prospectos', [MasterCrmController::class, 'addProspect'])->name('prospects.add');
+    Route::get('/prospectos', [MasterProspectController::class, 'index'])->name('prospects');
+    Route::post('/prospectos/importar', [MasterProspectController::class, 'import'])->name('prospects.import');
+    Route::get('/prospectos/{prospect}', [MasterProspectController::class, 'show'])->whereNumber('prospect')->name('prospects.show');
+    Route::post('/prospectos/{prospect}/enviado', [MasterProspectController::class, 'sent'])->whereNumber('prospect')->name('prospects.sent');
+    Route::post('/prospectos/{prospect}/etapa', [MasterProspectController::class, 'stage'])->whereNumber('prospect')->name('prospects.stage');
+    Route::post('/prospectos/{prospect}/analizar', [MasterProspectController::class, 'reanalyze'])->whereNumber('prospect')->name('prospects.reanalyze');
 });
+
+// Mini-reporte público que se manda a cada prospecto.
+Route::get('/diagnostico/{token}', [ProspectReportController::class, 'show'])->middleware('throttle:30,1')->name('prospect.report');
+Route::post('/diagnostico/{token}/baja', [ProspectReportController::class, 'optOut'])->middleware('throttle:10,1')->name('prospect.optout');
 
 // Onboarding & Platform Entry
 Route::get('/', [OnboardingController::class, 'index'])->name('home');

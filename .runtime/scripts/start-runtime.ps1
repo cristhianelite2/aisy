@@ -50,4 +50,17 @@ shell.Run "cmd.exe /d /c ""node server.js >> """"$WaLog"""" 2>&1""", 0, False
     }
 }
 
+# 4. Queue worker (análisis de sitios de prospectos), reiniciado cada hora para liberar memoria
+$AppRoot = Split-Path -Parent $RuntimeRoot
+$Artisan = Join-Path $AppRoot 'artisan'
+$Php = 'D:\Apps\xampp\php\php.exe'
+if (-not (Test-Path -LiteralPath $Php)) { $Php = (Get-Command php -ErrorAction SilentlyContinue).Source }
+$worker = Get-CimInstance Win32_Process -Filter "Name = 'php.exe'" | Where-Object { $_.CommandLine -match 'aisy\\artisan.*queue:work' }
+if (-not $worker -and $Php) {
+    Write-Host "Starting queue worker..." -ForegroundColor Cyan
+    $WorkerLog = Join-Path $AppRoot 'storage\logs\worker.log'
+    $cmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command `"while (`$true) { & '$Php' '$Artisan' queue:work --sleep=3 --tries=1 --max-time=3600 --memory=512 *>> '$WorkerLog'; Start-Sleep -Seconds 2 }`""
+    (New-Object -ComObject WScript.Shell).Run($cmd, 0, $false) | Out-Null
+}
+
 & (Join-Path $PSScriptRoot 'status-runtime.ps1')
